@@ -102,7 +102,7 @@ An institutional-grade, real-time **Options & Futures Orderflow Analysis Termina
 ### 2. Installation
 Clone this repository and install dependencies:
 ```bash
-git clone https://github.com/pradeepji09/kite-orderflow.git
+git clone https://github.com/pradeepji09-beep/kite-orderflow.git
 cd kite-orderflow
 pip install -r requirements.txt
 ```
