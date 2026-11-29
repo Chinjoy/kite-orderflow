@@ -1,0 +1,30 @@
+# Secrets & Credentials (NEVER COMMIT)
+access_token.txt
+.env
+*.token
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.pytest_cache/
+
+# Local Tick Data, Cache & Logs
+data/
+logs/
+*.csv
+*.csv.gz
+*.pkl
+*.log
+
+# IDE & OS Specific
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+

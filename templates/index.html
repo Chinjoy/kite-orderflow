@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nifty Spot MTF LuxAlgo SMC & Orderflow Dashboard</title>
+    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        html, body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 8px 15px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        h1, h2, h3 {
+            text-align: center;
+            margin: 2px 0;
+        }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+        .tab {
+            padding: 4px 16px;
+            background-color: #1e1e1e;
+            color: #aaa;
+            cursor: pointer;
+            border: 1px solid #333;
+            margin: 0 4px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .tab.active {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .tf-btn {
+            padding: 3px 10px;
+            background-color: #2a2a2a;
+            color: #ccc;
+            cursor: pointer;
+            border: 1px solid #444;
+            border-radius: 4px;
+            margin-left: 4px;
+            font-size: 12px;
+        }
+        .tf-btn.active {
+            background-color: #00c853;
+            color: black;
+            font-weight: bold;
+            border-color: #00c853;
+        }
+        .spot-card {
+            background-color: #1a1a1a;
+            border: 1px solid #2c2c2c;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+        }
+        .tv-container {
+            width: 100%;
+            margin-bottom: 4px;
+        }
+        .dashboard-grid {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .grid-half {
+            flex: 1;
+            min-width: 0;
+            background: #181818;
+            border: 1px solid #282828;
+            border-radius: 6px;
+            padding: 8px 10px;
+            box-sizing: border-box;
+        }
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <div>
+            <h2 style="color: #00e676; margin: 0; font-size: 18px; text-align: left;">Nifty Spot MTF LuxAlgo SMC & Options Orderflow</h2>
+            <div style="font-size: 11px; color: #8e8e93; margin-top: 2px;">
+                Delta &amp; OI in <b>Lots</b> (Nifty: 65 | BankNifty: 30 | Sensex: 20) &bull; <b>ATM &plusmn; 3 Strikes</b> &bull; <span style="color: #ffca28;">⚡ Inst (≥ ₹1.0 Cr)</span> &bull; <span style="color: #ffca28;">ABS</span> / <span style="color: #00e5ff;">EXH</span>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <div id="feed-status-badge" style="background: rgba(255, 152, 0, 0.15); border: 1px solid #ff9800; color: #ffb74d; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;" title="Serving multi-day historical data. WebSocket reconnecting in background...">
+                <span id="feed-status-dot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#ff9800;"></span>
+                <span id="feed-status-text">Historical Data (WS Retrying...)</span>
+            </div>
+            <button id="sound-toggle-btn" onclick="toggleSound()" style="background:#222; border:1px solid #444; color:#4caf50; padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer; font-weight: bold;">🔔 Sound: ON</button>
+            <div class="tabs" style="margin-bottom: 0;">
+                <div class="tab active" onclick="switchTab('nifty', event)">NIFTY</div>
+                <div class="tab" onclick="switchTab('banknifty', event)">BANKNIFTY</div>
+                <div class="tab" onclick="switchTab('sensex', event)">SENSEX</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Institutional Activity Banner -->
+    <div id="inst-alert-container" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;"></div>
+
+    <!-- CONTROLS & TIMEFRAME BAR -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span style="color:#00e676; font-size: 14px; font-weight: bold;">Dual Orderflow Terminal: Spot &amp; Options (Left) &bull; Futures (Right)</span>
+        <div style="display: flex; align-items: center; gap: 4px;">
+            <button id="btn-top-trades-only" class="tf-btn active" onclick="toggleProfileLines()" style="color:#ffd700; font-weight:bold; border-color:#ffd700; background:rgba(255,215,0,0.15); cursor:pointer;" title="Toggle Market &amp; Volume Profile Lines">📊 Profiles: ON</button>
+            <button id="marker-toggle-btn" class="tf-btn" onclick="cycleMarkerMode()" style="color:#ffca28; font-weight:bold; border-color:#555;">📍 Markers: All</button>
+            <span style="color:#444; margin:0 2px;">|</span>
+            <button class="tf-btn spot-tf-btn" onclick="switchSpotTf('1Min', event)">1M</button>
+            <button class="tf-btn spot-tf-btn active" onclick="switchSpotTf('5Min', event)">5M</button>
+            <button class="tf-btn spot-tf-btn" onclick="switchSpotTf('15Min', event)">15M</button>
+            <button class="tf-btn spot-tf-btn" onclick="switchSpotTf('1h', event)">1H</button>
+            <button class="tf-btn spot-tf-btn" onclick="switchSpotTf('4h', event)">4H</button>
+        </div>
+    </div>
+
+    <!-- REAL-TIME MARKET PROFILE & VOLUME PROFILE HUD -->
+    <div id="smc-strategy-hud" style="display: flex; justify-content: space-between; align-items: center; background: #161a1d; border: 1px solid #1e293b; border-radius: 6px; padding: 6px 12px; margin-bottom: 8px; font-size: 12px; transition: all 0.3s ease;">
+        <div id="strategy-hud-status" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span id="strategy-status-dot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #00e676; box-shadow: 0 0 8px #00e676;"></span>
+            <span id="strategy-status-text" style="color: #e0e0e0;">Loading Market Profile &amp; Volume Profile levels...</span>
+        </div>
+        <div id="strategy-hud-metrics" style="display: flex; align-items: center; gap: 14px; font-size: 11px;">
+            <span id="strategy-winrate" style="color: #ffb74d;">IB: -- / --</span>
+            <span id="strategy-pnl" style="color: #90a4ae;">d-1 POC: --</span>
+        </div>
+    </div>
+
+    <!-- PRIMARY DUAL-COLUMN LAYOUT: SPOT & OPTIONS (LEFT) vs FUTURES & ORDERFLOW (RIGHT) -->
+    <div class="dashboard-grid">
+        <!-- ================= LEFT HALF: SPOT & OPTIONS ================= -->
+        <div class="grid-half">
+            <!-- 1. Spot Chart Header & Container -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span id="spot-chart-title" style="color: #00e676; font-size: 13px; font-weight: bold;">📊 NIFTY Spot (SMC Zones)</span>
+                    <button id="btn-spot-trades-only" class="tf-btn active" onclick="toggleProfileLines()" style="font-size: 11px; padding: 1px 7px; color: #ffd700; border-color: #ffd700; background: rgba(255, 215, 0, 0.15); font-weight: bold; cursor: pointer;" title="Toggle Profile Lines">📊 Profiles: ON</button>
+                </div>
+                <div id="spot-bar-info" style="font-size: 11px; color: #8e8e93; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Hover to inspect Spot</div>
+            </div>
+            <div id="tv-spot" class="tv-container" style="height: 310px;"></div>
+
+            <!-- 2. Combined Options CVD Chart -->
+            <div style="display: flex; justify-content: flex-start; align-items: center; margin-top: 6px; margin-bottom: 3px;">
+                <div id="opt-cvd-info" style="font-size: 11px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;">Hover to inspect Options CVD</div>
+            </div>
+            <div id="tv-opt-cvd" class="tv-container" style="height: 180px;"></div>
+
+            <!-- 3. Options OI Change -->
+            <div style="display: flex; justify-content: flex-start; align-items: center; margin-top: 6px; margin-bottom: 3px;">
+                <div id="opt-oi-info" style="font-size: 11px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;">Hover to inspect Options OI</div>
+            </div>
+            <div id="tv-opt-oi" class="tv-container" style="height: 150px;"></div>
+        </div>
+
+        <!-- ================= RIGHT HALF: FUTURES & ORDERFLOW ================= -->
+        <div class="grid-half">
+            <!-- 1. Futures Candlestick Chart -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span id="fut-chart-title" style="color: #00b0ff; font-size: 13px; font-weight: bold;">📈 NIFTY Futures (Orderflow &amp; Patterns)</span>
+                    <button id="btn-fut-trades-only" class="tf-btn active" onclick="toggleProfileLines()" style="font-size: 11px; padding: 1px 7px; color: #ffd700; border-color: #ffd700; background: rgba(255, 215, 0, 0.15); font-weight: bold; cursor: pointer;" title="Toggle Profile Lines">📊 Profiles: ON</button>
+                </div>
+                <div id="fut-bar-info" style="font-size: 11px; color: #8e8e93; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Hover to inspect Futures</div>
+            </div>
+            <div id="tv-fut" class="tv-container" style="height: 310px;"></div>
+
+            <!-- 2. Futures CVD Chart -->
+            <div style="display: flex; justify-content: flex-start; align-items: center; margin-top: 6px; margin-bottom: 3px;">
+                <div id="fut-cvd-info" style="font-size: 11px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;">Hover to inspect Futures CVD</div>
+            </div>
+            <div id="tv-fut-cvd" class="tv-container" style="height: 180px;"></div>
+
+            <!-- 3. Futures OI Change -->
+            <div style="display: flex; justify-content: flex-start; align-items: center; margin-top: 6px; margin-bottom: 3px;">
+                <div id="fut-oi-info" style="font-size: 11px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;">Hover to inspect Futures OI</div>
+            </div>
+            <div id="tv-fut-oi" class="tv-container" style="height: 150px;"></div>
+        </div>
+    </div>
+
+    <!-- ================= INSTITUTIONAL OPTIONS ORDERFLOW DASHBOARD (BOTTOM) ================= -->
+    <div id="orderflow-bottom-dashboard" style="background: #141822; border: 1px solid #1e293b; border-radius: 8px; padding: 10px 14px; margin-top: 8px; margin-bottom: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 6px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ffd600; box-shadow: 0 0 10px #ffd600;"></span>
+                <span style="color: #ffd600; font-weight: bold; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Institutional Options Capital &amp; Orderflow Dashboard (₹ Crores)</span>
+            </div>
+            <div style="font-size: 11px; color: #8e8e93;">
+                <span>💡 Hover on any candle to inspect &bull; Mouse exit restores live forming bar</span>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <!-- LEFT: ACTIVE / HOVERED CANDLE BREAKDOWN -->
+            <div style="background: #10131a; border: 1px solid #233148; border-radius: 6px; padding: 8px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="color: #00e5ff; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                        <span>📍</span> <span id="of-candle-heading">Active Candle Flow</span>
+                    </span>
+                    <span id="of-candle-time-badge" style="background: rgba(0, 229, 255, 0.12); border: 1px solid #00e5ff; color: #00e5ff; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: bold;">--:--</span>
+                </div>
+
+                <!-- Call Flow Row -->
+                <div style="margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                        <span style="color: #cbd5e1; font-weight: 500;">Calls (CE):</span>
+                        <span>
+                            <span style="color: #00e676; font-weight: bold;">Buy: ₹<span id="of-c-ce-buy">0.00</span> Cr</span>
+                            <span style="color: #64748b; margin: 0 4px;">|</span>
+                            <span style="color: #ff1744; font-weight: bold;">Sell: ₹<span id="of-c-ce-sell">0.00</span> Cr</span>
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #233148; border-radius: 3px; overflow: hidden; display: flex;">
+                        <div id="of-c-ce-bar-buy" style="height: 100%; width: 50%; background: #00e676; transition: width 0.15s ease;"></div>
+                        <div id="of-c-ce-bar-sell" style="height: 100%; width: 50%; background: #ff1744; transition: width 0.15s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Put Flow Row -->
+                <div style="margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                        <span style="color: #cbd5e1; font-weight: 500;">Puts (PE):</span>
+                        <span>
+                            <span style="color: #e040fb; font-weight: bold;">Buy: ₹<span id="of-c-pe-buy">0.00</span> Cr</span>
+                            <span style="color: #64748b; margin: 0 4px;">|</span>
+                            <span style="color: #00e5ff; font-weight: bold;">Sell: ₹<span id="of-c-pe-sell">0.00</span> Cr</span>
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #233148; border-radius: 3px; overflow: hidden; display: flex;">
+                        <div id="of-c-pe-bar-buy" style="height: 100%; width: 50%; background: #e040fb; transition: width 0.15s ease;"></div>
+                        <div id="of-c-pe-bar-sell" style="height: 100%; width: 50%; background: #00e5ff; transition: width 0.15s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Net Candle Flow & Margin -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #1e293b; padding-top: 5px; font-size: 11px;">
+                    <div>
+                        <span style="color: #8e8e93;">Candle Net: </span>
+                        <span id="of-c-net-badge" style="font-weight: bold; color: #00e676;">+₹0.00 Cr</span>
+                    </div>
+                    <div style="color: #8e8e93;">
+                        Writing Margin: CE <span id="of-c-ce-margin" style="color: #ff9100; font-weight: bold;">₹0.0 Cr</span> &bull; PE <span id="of-c-pe-margin" style="color: #00e5ff; font-weight: bold;">₹0.0 Cr</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: SESSION CUMULATIVE CONTEXT (TODAY) -->
+            <div style="background: #10131a; border: 1px solid #233148; border-radius: 6px; padding: 8px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="color: #ffd600; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                        <span>📊</span> <span>Session Cumulative Context (Today)</span>
+                    </span>
+                    <span id="of-s-bias-badge" style="background: rgba(0, 230, 118, 0.15); border: 1px solid #00e676; color: #00e676; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: bold;">BULLISH FLOW</span>
+                </div>
+
+                <!-- Session Call Flow Row -->
+                <div style="margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                        <span style="color: #cbd5e1; font-weight: 500;">Day Total Calls (CE):</span>
+                        <span>
+                            <span style="color: #00e676; font-weight: bold;">Buy: ₹<span id="of-s-ce-buy">0.00</span> Cr</span>
+                            <span style="color: #64748b; margin: 0 4px;">|</span>
+                            <span style="color: #ff1744; font-weight: bold;">Sell: ₹<span id="of-s-ce-sell">0.00</span> Cr</span>
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #233148; border-radius: 3px; overflow: hidden; display: flex;">
+                        <div id="of-s-ce-bar-buy" style="height: 100%; width: 50%; background: #00e676; transition: width 0.15s ease;"></div>
+                        <div id="of-s-ce-bar-sell" style="height: 100%; width: 50%; background: #ff1744; transition: width 0.15s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Session Put Flow Row -->
+                <div style="margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                        <span style="color: #cbd5e1; font-weight: 500;">Day Total Puts (PE):</span>
+                        <span>
+                            <span style="color: #e040fb; font-weight: bold;">Buy: ₹<span id="of-s-pe-buy">0.00</span> Cr</span>
+                            <span style="color: #64748b; margin: 0 4px;">|</span>
+                            <span style="color: #00e5ff; font-weight: bold;">Sell: ₹<span id="of-s-pe-sell">0.00</span> Cr</span>
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #233148; border-radius: 3px; overflow: hidden; display: flex;">
+                        <div id="of-s-pe-bar-buy" style="height: 100%; width: 50%; background: #e040fb; transition: width 0.15s ease;"></div>
+                        <div id="of-s-pe-bar-sell" style="height: 100%; width: 50%; background: #00e5ff; transition: width 0.15s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Session Net Flow & Margin -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #1e293b; padding-top: 5px; font-size: 11px;">
+                    <div>
+                        <span style="color: #8e8e93;">Day Net Flow: </span>
+                        <span id="of-s-net-badge" style="font-weight: bold; color: #00e676;">+₹0.00 Cr</span>
+                    </div>
+                    <div style="color: #8e8e93;">
+                        Margin Deployed: CE <span id="of-s-ce-margin" style="color: #ff9100; font-weight: bold;">₹0.0 Cr</span> &bull; PE <span id="of-s-pe-margin" style="color: #00e5ff; font-weight: bold;">₹0.0 Cr</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js?v=202611092225"></script>
+</body>
+</html>
