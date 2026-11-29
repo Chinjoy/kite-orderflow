@@ -10,6 +10,14 @@ An institutional-grade, real-time **Options & Futures Orderflow Analysis Termina
 
 ---
 
+## 📸 Terminal Preview
+
+![Kite Institutional Orderflow Terminal](assets/terminal_overview.png)
+
+*Complete Live Terminal Interface: Dual-Column 6-chart split grid tracking Spot Smart Money Concepts (OB/FVG), Options CVD, ATM ±3 Options OI, Futures Orderflow Absorptions, and the docked Institutional Options Capital Dashboard in ₹ Crores.*
+
+---
+
 ## 🌟 Key Features
 
 ### 1. Real-Time Aggressor Inference (Lee-Ready Algorithm)
@@ -17,6 +25,9 @@ An institutional-grade, real-time **Options & Futures Orderflow Analysis Termina
 - Computes tick-by-tick Delta Volume and aggregates into synchronized candlestick bars (1M, 5M, 15M, 1H, 4H).
 
 ### 2. Dual-Column Institutional Split Terminal
+
+![Dual Column Charts](assets/charts_dual_column.png)
+
 - **Left Column (Spot & Dynamic Options Flow)**:
   - **Spot Candlestick Chart**: Multi-timeframe SMC Order Blocks & Fair Value Gaps (5M, 15M, 1H, 4H), swing pivots, and institutional iceberg markers.
   - **Combined Options CVD Chart**: CE Buy CVD (Electric Green), PE Buy CVD (Electric Magenta), CE Sell CVD / Resistance (Laser Red), PE Sell CVD / Support (Electric Cyan), and Net Options CVD (Gold).
@@ -27,6 +38,9 @@ An institutional-grade, real-time **Options & Futures Orderflow Analysis Termina
   - **Futures OI Change**: Bar-by-bar Open Interest expansion/liquidation in standardized lots with cumulative OI trend.
 
 ### 3. Institutional Options Capital Dashboard (in ₹ Crores)
+
+![Institutional Options Capital Dashboard](assets/orderflow_dashboard.png)
+
 - Docked permanently beneath the 6-chart grid for macro situational awareness.
 - **Left Card (Active / Hovered Candle Flow)**:
   - Dynamically binds to the crosshair hover timestamp across any of the 6 charts.
