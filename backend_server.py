@@ -3213,6 +3213,7 @@ def generate_tv_json(df, symbol, index_name, timeframe):
     fut_oi_data = []
     fut_oi_cum_data = []
     fut_markers_dict = {}
+    session_fut_summary = {}
 
     if not fut_df.empty and 'ltp' in fut_df.columns:
         fut_df.set_index('timestamp', inplace=True)
@@ -3228,6 +3229,12 @@ def generate_tv_json(df, symbol, index_name, timeframe):
             fut_net_cvd = fut_net_delta.groupby(fut_net_delta.index.date).cumsum()
             fut_buy_cvd = fut_buy_lots.groupby(fut_buy_lots.index.date).cumsum()
             fut_sell_cvd = fut_sell_lots.groupby(fut_sell_lots.index.date).cumsum()
+
+            # Futures Capital & Turnover in Crores (Aggressor Turnover & Exchange SPAN Margin)
+            fut_buy_cr_series = ((fut_df['buy_vol'] * fut_df['ltp']).resample(timeframe).sum().reindex(fut_ohlc.index).fillna(0)) / 10000000.0
+            fut_sell_cr_series = ((fut_df['sell_vol'] * fut_df['ltp']).resample(timeframe).sum().reindex(fut_ohlc.index).fillna(0)) / 10000000.0
+            fut_buy_margin_cr_series = (fut_buy_lots * margin_per_lot) / 10000000.0
+            fut_sell_margin_cr_series = (fut_sell_lots * margin_per_lot) / 10000000.0
 
             if 'oi' in fut_df.columns:
                 fut_oi_series = fut_df['oi'].resample(timeframe).last().reindex(fut_ohlc.index).ffill()
@@ -3284,6 +3291,10 @@ def generate_tv_json(df, symbol, index_name, timeframe):
                 f_cvd_val = float(fut_net_cvd.loc[dt]) if dt in fut_net_cvd.index else 0.0
                 fb_cvd_val = float(fut_buy_cvd.loc[dt]) if dt in fut_buy_cvd.index else 0.0
                 fs_cvd_val = float(fut_sell_cvd.loc[dt]) if dt in fut_sell_cvd.index else 0.0
+                fb_cr = float(fut_buy_cr_series.loc[dt]) if dt in fut_buy_cr_series.index else 0.0
+                fs_cr = float(fut_sell_cr_series.loc[dt]) if dt in fut_sell_cr_series.index else 0.0
+                fb_m_cr = float(fut_buy_margin_cr_series.loc[dt]) if dt in fut_buy_margin_cr_series.index else 0.0
+                fs_m_cr = float(fut_sell_margin_cr_series.loc[dt]) if dt in fut_sell_margin_cr_series.index else 0.0
 
                 foi_val = float(fut_oi_change.loc[dt]) if dt in fut_oi_change.index else 0.0
                 foi_cum_val = float(fut_oi_cum.loc[dt]) if dt in fut_oi_cum.index else 0.0
@@ -3486,6 +3497,11 @@ def generate_tv_json(df, symbol, index_name, timeframe):
                     "delta_lots": fd_val,
                     "buy_lots": fb_lots,
                     "sell_lots": fs_lots,
+                    "buy_cr": round(fb_cr, 2),
+                    "sell_cr": round(fs_cr, 2),
+                    "net_cr": round(fb_cr - fs_cr, 2),
+                    "buy_margin_cr": round(fb_m_cr, 2),
+                    "sell_margin_cr": round(fs_m_cr, 2),
                     "is_3x": bool(is_f_3x),
                     "is_abs_bull": bool(is_abs_bull),
                     "is_abs_bear": bool(is_abs_bear),
@@ -3524,6 +3540,55 @@ def generate_tv_json(df, symbol, index_name, timeframe):
                     "foi_z": round(float(foi_z), 2)
                 })
                 fut_oi_cum_data.append({"time": t_sec, "value": foi_cum_val})
+
+            # Session Futures Orderflow Totals for Today's Date in Crores
+            fut_today_date = ohlc.index[-1].date() if not ohlc.empty else fut_ohlc.index[-1].date()
+            fut_today_mask = (fut_ohlc.index.date == fut_today_date)
+            if not fut_today_mask.any():
+                fut_today_date = fut_ohlc.index[-1].date()
+                fut_today_mask = (fut_ohlc.index.date == fut_today_date)
+
+            fut_b_cr_tot = round(float(fut_buy_cr_series[fut_today_mask].sum()), 2)
+            fut_s_cr_tot = round(float(fut_sell_cr_series[fut_today_mask].sum()), 2)
+            fut_net_cr_tot = round(fut_b_cr_tot - fut_s_cr_tot, 2)
+            fut_b_m_tot = round(float(fut_buy_margin_cr_series[fut_today_mask].sum()), 2)
+            fut_s_m_tot = round(float(fut_sell_margin_cr_series[fut_today_mask].sum()), 2)
+
+            fut_b_lots_tot = int(fut_buy_lots[fut_today_mask].sum())
+            fut_s_lots_tot = int(fut_sell_lots[fut_today_mask].sum())
+            fut_net_lots_tot = int(fut_b_lots_tot - fut_s_lots_tot)
+            fut_oi_chg_tot = int(fut_oi_change[fut_today_mask].sum())
+
+            fut_tot_cr = fut_b_cr_tot + fut_s_cr_tot
+            fut_bull_pct = round((fut_b_cr_tot / fut_tot_cr) * 100, 1) if fut_tot_cr > 0 else 50.0
+            fut_bear_pct = round(100.0 - fut_bull_pct, 1)
+
+            if fut_bull_pct >= 55.0:
+                f_bias_lbl = "BULLISH FLOW"
+                f_bias_col = "#00e676"
+            elif fut_bull_pct <= 45.0:
+                f_bias_lbl = "BEARISH FLOW"
+                f_bias_col = "#ff1744"
+            else:
+                f_bias_lbl = "NEUTRAL / BALANCED"
+                f_bias_col = "#ffd600"
+
+            session_fut_summary = {
+                "date": fut_today_date.strftime("%Y-%m-%d"),
+                "buy_cr": fut_b_cr_tot,
+                "sell_cr": fut_s_cr_tot,
+                "net_cr": fut_net_cr_tot,
+                "buy_margin_cr": fut_b_m_tot,
+                "sell_margin_cr": fut_s_m_tot,
+                "buy_lots": fut_b_lots_tot,
+                "sell_lots": fut_s_lots_tot,
+                "net_delta_lots": fut_net_lots_tot,
+                "oi_chg_lots": fut_oi_chg_tot,
+                "bull_pct": fut_bull_pct,
+                "bear_pct": fut_bear_pct,
+                "bias_lbl": f_bias_lbl,
+                "bias_col": f_bias_col
+            }
 
     fut_markers = sorted(list(fut_markers_dict.values()), key=lambda x: x['time'])
 
@@ -3611,6 +3676,7 @@ def generate_tv_json(df, symbol, index_name, timeframe):
         "ce_oi_cum": ce_oi_cum_data,
         "pe_oi_cum": pe_oi_cum_data,
         "session_orderflow": session_of_summary,
+        "session_futures_orderflow": session_fut_summary,
         "smc_zones": smc_zones,
         "profile_levels": profile_levels,
         "markers": markers,

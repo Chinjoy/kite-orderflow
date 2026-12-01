@@ -256,7 +256,7 @@
                         <span id="of-c-net-badge" style="font-weight: bold; color: #00e676;">+₹0.00 Cr</span>
                     </div>
                     <div style="color: #8e8e93;">
-                        Writing Margin: CE <span id="of-c-ce-margin" style="color: #ff9100; font-weight: bold;">₹0.0 Cr</span> &bull; PE <span id="of-c-pe-margin" style="color: #00e5ff; font-weight: bold;">₹0.0 Cr</span>
+                        Writing Margin: CE ₹<span id="of-c-ce-margin" style="color: #ff9100; font-weight: bold;">0.0</span> Cr &bull; PE ₹<span id="of-c-pe-margin" style="color: #00e5ff; font-weight: bold;">0.0</span> Cr
                     </div>
                 </div>
             </div>
@@ -309,13 +309,125 @@
                         <span id="of-s-net-badge" style="font-weight: bold; color: #00e676;">+₹0.00 Cr</span>
                     </div>
                     <div style="color: #8e8e93;">
-                        Margin Deployed: CE <span id="of-s-ce-margin" style="color: #ff9100; font-weight: bold;">₹0.0 Cr</span> &bull; PE <span id="of-s-pe-margin" style="color: #00e5ff; font-weight: bold;">₹0.0 Cr</span>
+                        Margin Deployed: CE ₹<span id="of-s-ce-margin" style="color: #ff9100; font-weight: bold;">0.0</span> Cr &bull; PE ₹<span id="of-s-pe-margin" style="color: #00e5ff; font-weight: bold;">0.0</span> Cr
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="/static/app.js?v=202611092225"></script>
+    <!-- ================= INSTITUTIONAL FUTURES ORDERFLOW DASHBOARD (BOTTOM) ================= -->
+    <div id="futures-bottom-dashboard" style="background: #141822; border: 1px solid #1e293b; border-radius: 8px; padding: 10px 14px; margin-top: 8px; margin-bottom: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 6px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #00e5ff; box-shadow: 0 0 10px #00e5ff;"></span>
+                <span style="color: #00e5ff; font-weight: bold; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Institutional Futures Capital &amp; Orderflow Dashboard (₹ Crores)</span>
+            </div>
+            <div style="font-size: 11px; color: #8e8e93;">
+                <span>💡 Aggressive Futures Buy (Ask) vs Sell (Bid) Turnover &amp; SPAN Margin</span>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <!-- LEFT: ACTIVE / HOVERED CANDLE FUTURES BREAKDOWN -->
+            <div style="background: #10131a; border: 1px solid #233148; border-radius: 6px; padding: 8px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="color: #00e5ff; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                        <span>📍</span> <span id="fut-candle-heading">Active Candle Futures Flow</span>
+                    </span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <span id="fut-c-regime-badge" style="background: rgba(255, 214, 0, 0.12); border: 1px solid #ffd600; color: #ffd600; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">--</span>
+                        <span id="fut-candle-time-badge" style="background: rgba(0, 229, 255, 0.12); border: 1px solid #00e5ff; color: #00e5ff; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: bold;">--:--</span>
+                    </div>
+                </div>
+
+                <!-- Futures Buy vs Sell Turnover Row -->
+                <div style="margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                        <span style="color: #cbd5e1; font-weight: 500;">Futures Turnover:</span>
+                        <span>
+                            <span style="color: #00e676; font-weight: bold;">Buy: ₹<span id="fut-c-buy-cr">0.00</span> Cr (<span id="fut-c-buy-lots">0</span>L)</span>
+                            <span style="color: #64748b; margin: 0 4px;">|</span>
+                            <span style="color: #ff1744; font-weight: bold;">Sell: ₹<span id="fut-c-sell-cr">0.00</span> Cr (<span id="fut-c-sell-lots">0</span>L)</span>
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #233148; border-radius: 3px; overflow: hidden; display: flex;">
+                        <div id="fut-c-bar-buy" style="height: 100%; width: 50%; background: #00e676; transition: width 0.15s ease;"></div>
+                        <div id="fut-c-bar-sell" style="height: 100%; width: 50%; background: #ff1744; transition: width 0.15s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Futures Delta & OI Context Row -->
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;">
+                    <span style="color: #cbd5e1; font-weight: 500;">Candle Δ &amp; OI Change:</span>
+                    <span>
+                        <span style="color: #94a3b8;">Delta: </span><span id="fut-c-delta-lots" style="font-weight: bold; color: #00e676;">+0L</span>
+                        <span style="color: #64748b; margin: 0 4px;">|</span>
+                        <span style="color: #94a3b8;">OI Δ: </span><span id="fut-c-oi-lots" style="font-weight: bold; color: #00e5ff;">+0L</span>
+                    </span>
+                </div>
+
+                <!-- Net Candle Flow & Margin -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #1e293b; padding-top: 5px; font-size: 11px;">
+                    <div>
+                        <span style="color: #8e8e93;">Candle Net: </span>
+                        <span id="fut-c-net-badge" style="font-weight: bold; color: #00e676;">+₹0.00 Cr</span>
+                    </div>
+                    <div style="color: #8e8e93;">
+                        SPAN Margin: Buy ₹<span id="fut-c-buy-margin" style="color: #00e676; font-weight: bold;">0.0</span> Cr &bull; Sell ₹<span id="fut-c-sell-margin" style="color: #ff1744; font-weight: bold;">0.0</span> Cr
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: SESSION CUMULATIVE FUTURES CONTEXT (TODAY) -->
+            <div style="background: #10131a; border: 1px solid #233148; border-radius: 6px; padding: 8px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="color: #ffd600; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                        <span>📊</span> <span>Futures Session Cumulative Context (Today)</span>
+                    </span>
+                    <span id="fut-s-bias-badge" style="background: rgba(0, 230, 118, 0.15); border: 1px solid #00e676; color: #00e676; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: bold;">NEUTRAL / BALANCED</span>
+                </div>
+
+                <!-- Session Futures Buy vs Sell Turnover Row -->
+                <div style="margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                        <span style="color: #cbd5e1; font-weight: 500;">Day Total Turnover:</span>
+                        <span>
+                            <span style="color: #00e676; font-weight: bold;">Buy: ₹<span id="fut-s-buy-cr">0.00</span> Cr (<span id="fut-s-buy-lots">0</span>L)</span>
+                            <span style="color: #64748b; margin: 0 4px;">|</span>
+                            <span style="color: #ff1744; font-weight: bold;">Sell: ₹<span id="fut-s-sell-cr">0.00</span> Cr (<span id="fut-s-sell-lots">0</span>L)</span>
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #233148; border-radius: 3px; overflow: hidden; display: flex;">
+                        <div id="fut-s-bar-buy" style="height: 100%; width: 50%; background: #00e676; transition: width 0.15s ease;"></div>
+                        <div id="fut-s-bar-sell" style="height: 100%; width: 50%; background: #ff1744; transition: width 0.15s ease;"></div>
+                    </div>
+                </div>
+
+                <!-- Session Futures CVD & OI Summary Row -->
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;">
+                    <span style="color: #cbd5e1; font-weight: 500;">Day Net CVD &amp; OI Build:</span>
+                    <span>
+                        <span style="color: #94a3b8;">Net CVD: </span><span id="fut-s-net-lots" style="font-weight: bold; color: #00e676;">+0L</span>
+                        <span style="color: #64748b; margin: 0 4px;">|</span>
+                        <span style="color: #94a3b8;">Day OI Δ: </span><span id="fut-s-oi-lots" style="font-weight: bold; color: #00e5ff;">+0L</span>
+                    </span>
+                </div>
+
+                <!-- Session Net Flow & Margin -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #1e293b; padding-top: 5px; font-size: 11px;">
+                    <div>
+                        <span style="color: #8e8e93;">Day Net Flow: </span>
+                        <span id="fut-s-net-badge" style="font-weight: bold; color: #00e676;">+₹0.00 Cr</span>
+                    </div>
+                    <div style="color: #8e8e93;">
+                        Margin Deployed: Buy ₹<span id="fut-s-buy-margin" style="color: #00e676; font-weight: bold;">0.0</span> Cr &bull; Sell ₹<span id="fut-s-sell-margin" style="color: #ff1744; font-weight: bold;">0.0</span> Cr
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js?v=202612011020"></script>
 </body>
 </html>

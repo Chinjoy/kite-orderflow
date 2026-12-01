@@ -339,8 +339,9 @@ function updateInspectorBanners(timeSec) {
         futOiInfoEl.innerHTML = `Fut OI Δ: <span style="color:${foiCol};">${foiVal >= 0 ? '+' : ''}${foiVal.toLocaleString()}L</span> ${tag} &bull; Cum: <span style="color:#00e5ff;">${foiCum >= 0 ? '+' : ''}${foiCum.toLocaleString()}L</span> &bull; Total: <strong>${foiTot.toLocaleString()}L</strong>${rapidBadge}`;
     }
 
-    // 7. Institutional Options Capital & Orderflow Dashboard (Bottom)
+    // 7. Institutional Options & Futures Capital & Orderflow Dashboards (Bottom)
     updateBottomOrderflowDashboard(timeSec);
+    updateBottomFuturesDashboard(timeSec);
 }
 
 function updateBottomOrderflowDashboard(timeSec) {
@@ -482,6 +483,156 @@ function updateBottomOrderflowDashboard(timeSec) {
         cNetBadge.style.color = cCol;
         cNetBadge.textContent = `${cSign}₹${cNetForce.toFixed(2)} Cr (${cBullP}% Bullish)`;
     }
+}
+
+function updateBottomFuturesDashboard(timeSec) {
+    if (!latestChartData) return;
+
+    // 1. Futures Session Cumulative Context (Right Card)
+    const fs = latestChartData.session_futures_orderflow;
+    if (fs) {
+        const buyCr = fs.buy_cr != null ? Number(fs.buy_cr) : 0;
+        const sellCr = fs.sell_cr != null ? Number(fs.sell_cr) : 0;
+        const netCr = fs.net_cr != null ? Number(fs.net_cr) : (buyCr - sellCr);
+        const buyMarginCr = fs.buy_margin_cr != null ? Number(fs.buy_margin_cr).toFixed(1) : "0.0";
+        const sellMarginCr = fs.sell_margin_cr != null ? Number(fs.sell_margin_cr).toFixed(1) : "0.0";
+        const buyLots = fs.buy_lots != null ? Number(fs.buy_lots) : 0;
+        const sellLots = fs.sell_lots != null ? Number(fs.sell_lots) : 0;
+        const netLots = fs.net_delta_lots != null ? Number(fs.net_delta_lots) : (buyLots - sellLots);
+        const oiLots = fs.oi_chg_lots != null ? Number(fs.oi_chg_lots) : 0;
+        const bullPct = fs.bull_pct != null ? Number(fs.bull_pct) : 50;
+
+        setElText('fut-s-buy-cr', buyCr.toFixed(2));
+        setElText('fut-s-sell-cr', sellCr.toFixed(2));
+        setElText('fut-s-buy-lots', Math.round(buyLots).toLocaleString());
+        setElText('fut-s-sell-lots', Math.round(sellLots).toLocaleString());
+        setElText('fut-s-buy-margin', buyMarginCr);
+        setElText('fut-s-sell-margin', sellMarginCr);
+
+        setSplitBarWidths('fut-s-bar-buy', 'fut-s-bar-sell', buyCr, sellCr);
+
+        const netLotsEl = document.getElementById('fut-s-net-lots');
+        if (netLotsEl) {
+            netLotsEl.textContent = `${netLots >= 0 ? '+' : ''}${Math.round(netLots).toLocaleString()}L`;
+            netLotsEl.style.color = netLots >= 0 ? '#00e676' : '#ff1744';
+        }
+        const oiLotsEl = document.getElementById('fut-s-oi-lots');
+        if (oiLotsEl) {
+            oiLotsEl.textContent = `${oiLots >= 0 ? '+' : ''}${Math.round(oiLots).toLocaleString()}L`;
+            oiLotsEl.style.color = oiLots >= 0 ? '#00e5ff' : '#ff9100';
+        }
+
+        const fNetBadge = document.getElementById('fut-s-net-badge');
+        if (fNetBadge) {
+            const netSign = netCr >= 0 ? '+' : '';
+            fNetBadge.style.color = netCr >= 0 ? '#00e676' : '#ff1744';
+            fNetBadge.innerHTML = `${netSign}₹${netCr.toFixed(2)} Cr (<span style="color:#00e676;">${bullPct}% Bull</span> / <span style="color:#ff1744;">${(100 - bullPct).toFixed(1)}% Bear</span>)`;
+        }
+
+        setBiasBadge(document.getElementById('fut-s-bias-badge'), fs.bias_lbl, fs.bias_col);
+    }
+
+    // 2. Active / Hovered Candle Futures Breakdown (Left Card)
+    const futCandles = latestChartData.fut_candles || [];
+    if (!timeSec && futCandles.length > 0) {
+        timeSec = futCandles[futCandles.length - 1].time;
+    } else if (!timeSec && latestChartData.candles && latestChartData.candles.length > 0) {
+        timeSec = latestChartData.candles[latestChartData.candles.length - 1].time;
+    }
+    if (!timeSec) return;
+
+    const tNum = Number(timeSec);
+    const item = chartDataByTime.get(tNum);
+    const futCvdPt = (item && item.futCvdPt) ? item.futCvdPt : ((latestChartData.fut_cvd || []).find(d => d.time === tNum) || null);
+    const futOiPt = (item && item.futOiPt) ? item.futOiPt : ((latestChartData.fut_oi || []).find(d => d.time === tNum) || null);
+
+    const lastFutTime = futCandles.length > 0 ? futCandles[futCandles.length - 1].time : (latestChartData.candles && latestChartData.candles.length > 0 ? latestChartData.candles[latestChartData.candles.length - 1].time : 0);
+    const isLiveBar = tNum === lastFutTime;
+
+    const d = new Date(tNum * 1000);
+    const hrs = String(d.getUTCHours()).padStart(2, '0');
+    const mins = String(d.getUTCMinutes()).padStart(2, '0');
+    const timeStr = `${hrs}:${mins}`;
+
+    setElText('fut-candle-heading', isLiveBar ? 'Live Active Candle Futures Flow' : 'Hovered Candle Futures Flow');
+
+    const timeBadgeEl = document.getElementById('fut-candle-time-badge');
+    if (timeBadgeEl) {
+        timeBadgeEl.textContent = isLiveBar ? `LIVE ${timeStr}` : timeStr;
+        timeBadgeEl.style.borderColor = isLiveBar ? '#00e676' : '#00e5ff';
+        timeBadgeEl.style.color = isLiveBar ? '#00e676' : '#00e5ff';
+        timeBadgeEl.style.background = isLiveBar ? 'rgba(0, 230, 118, 0.12)' : 'rgba(0, 229, 255, 0.12)';
+    }
+
+    const cBuyCr = (futCvdPt && futCvdPt.buy_cr != null) ? Number(futCvdPt.buy_cr) : 0;
+    const cSellCr = (futCvdPt && futCvdPt.sell_cr != null) ? Number(futCvdPt.sell_cr) : 0;
+    const cBuyLots = (futCvdPt && futCvdPt.buy_lots != null) ? Number(futCvdPt.buy_lots) : 0;
+    const cSellLots = (futCvdPt && futCvdPt.sell_lots != null) ? Number(futCvdPt.sell_lots) : 0;
+    const cDeltaLots = (futCvdPt && futCvdPt.delta_lots != null) ? Number(futCvdPt.delta_lots) : (cBuyLots - cSellLots);
+    const cBuyMarginCr = (futCvdPt && futCvdPt.buy_margin_cr != null) ? Number(futCvdPt.buy_margin_cr) : 0;
+    const cSellMarginCr = (futCvdPt && futCvdPt.sell_margin_cr != null) ? Number(futCvdPt.sell_margin_cr) : 0;
+    const cOiLots = (futOiPt && futOiPt.value != null) ? Number(futOiPt.value) : 0;
+
+    setElText('fut-c-buy-cr', cBuyCr.toFixed(2));
+    setElText('fut-c-sell-cr', cSellCr.toFixed(2));
+    setElText('fut-c-buy-lots', Math.round(cBuyLots).toLocaleString());
+    setElText('fut-c-sell-lots', Math.round(cSellLots).toLocaleString());
+    setElText('fut-c-buy-margin', cBuyMarginCr.toFixed(1));
+    setElText('fut-c-sell-margin', cSellMarginCr.toFixed(1));
+
+    setSplitBarWidths('fut-c-bar-buy', 'fut-c-bar-sell', cBuyCr, cSellCr);
+
+    const cDeltaEl = document.getElementById('fut-c-delta-lots');
+    if (cDeltaEl) {
+        cDeltaEl.textContent = `${cDeltaLots >= 0 ? '+' : ''}${Math.round(cDeltaLots).toLocaleString()}L`;
+        cDeltaEl.style.color = cDeltaLots >= 0 ? '#00e676' : '#ff1744';
+    }
+    const cOiEl = document.getElementById('fut-c-oi-lots');
+    if (cOiEl) {
+        cOiEl.textContent = `${cOiLots >= 0 ? '+' : ''}${Math.round(cOiLots).toLocaleString()}L`;
+        cOiEl.style.color = cOiLots >= 0 ? '#00e5ff' : '#ff9100';
+    }
+
+    const regimeLbl = (futCvdPt && futCvdPt.regime_lbl) ? futCvdPt.regime_lbl : '--';
+    const regimeCol = (futCvdPt && futCvdPt.regime_col) ? futCvdPt.regime_col : '#ffd600';
+    setBiasBadge(document.getElementById('fut-c-regime-badge'), regimeLbl, regimeCol);
+
+    const cNetCr = cBuyCr - cSellCr;
+    const cNetBadge = document.getElementById('fut-c-net-badge');
+    if (cNetBadge) {
+        const cSign = cNetCr >= 0 ? '+' : '';
+        const cTot = cBuyCr + cSellCr;
+        const cBullP = cTot > 0 ? Math.round((cBuyCr / cTot) * 100) : 50;
+        cNetBadge.style.color = cNetCr >= 0 ? '#00e676' : '#ff1744';
+        cNetBadge.textContent = `${cSign}₹${cNetCr.toFixed(2)} Cr (${cBullP}% Bullish)`;
+    }
+}
+
+function setSplitBarWidths(leftId, rightId, leftVal, rightVal) {
+    const leftEl = document.getElementById(leftId);
+    const rightEl = document.getElementById(rightId);
+    if (!leftEl || !rightEl) return;
+    const tot = (Number(leftVal) || 0) + (Number(rightVal) || 0);
+    const leftPct = tot > 0 ? ((Number(leftVal) / tot) * 100).toFixed(1) : 50;
+    leftEl.style.width = `${leftPct}%`;
+    rightEl.style.width = `${100 - leftPct}%`;
+}
+
+function setBiasBadge(el, lbl, col) {
+    if (!el || !lbl) return;
+    const color = col || '#ffd600';
+    el.textContent = lbl;
+    el.style.color = color;
+    el.style.borderColor = color;
+    el.style.background = color === '#00e676'
+        ? 'rgba(0, 230, 118, 0.15)'
+        : color === '#ff1744'
+            ? 'rgba(255, 23, 68, 0.15)'
+            : color === '#00e5ff'
+                ? 'rgba(0, 229, 255, 0.15)'
+                : color === '#ff9100'
+                    ? 'rgba(255, 145, 0, 0.15)'
+                    : 'rgba(255, 214, 0, 0.15)';
 }
 
 function setElText(id, text) {

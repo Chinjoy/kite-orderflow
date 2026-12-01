@@ -37,18 +37,17 @@ An institutional-grade, real-time **Options & Futures Orderflow Analysis Termina
   - **Futures CVD Chart**: Net Futures CVD, Buy CVD, Sell CVD, and bar delta with 3x SMA neon glow.
   - **Futures OI Change**: Bar-by-bar Open Interest expansion/liquidation in standardized lots with cumulative OI trend.
 
-### 3. Institutional Options Capital Dashboard (in ₹ Crores)
+### 3. Institutional Options & Futures Capital Dashboards (in ₹ Crores)
 
-![Institutional Options Capital Dashboard](assets/orderflow_dashboard.png)
+![Institutional Options and Futures Capital Dashboards](assets/orderflow_dashboard.png)
 
-- Docked permanently beneath the 6-chart grid for macro situational awareness.
-- **Left Card (Active / Hovered Candle Flow)**:
-  - Dynamically binds to the crosshair hover timestamp across any of the 6 charts.
-  - Auto-reverts to the active forming bar (`LIVE HH:MM`) on mouse exit.
-  - Displays Call Buy vs Sell (₹ Cr), Put Buy vs Sell (₹ Cr), two-tone split ratio bars, Net Directional Flow ($[CE_{Buy} + PE_{Sell}] - [CE_{Sell} + PE_{Buy}]$ in ₹ Cr with Bullish % ratio), and exchange SPAN writing margin deployed.
-- **Right Card (Session Cumulative Context - Today)**:
-  - Aggregates full-day institutional options turnover in **₹ Crores**.
-  - Displays full-day CE Buy vs Sell, PE Buy vs Sell, total writing margin committed, Day Net Institutional Force, and an overall market bias badge (`STRONGLY BULLISH`, `MODERATELY BULLISH`, `NEUTRAL / BALANCED`, `MODERATELY BEARISH`, `STRONGLY BEARISH`).
+- Docked permanently beneath the 6-chart grid for both **Options** and **Futures** macro situational awareness:
+- **Options Capital Dashboard**:
+  - **Left Card (Active / Hovered Candle Flow)**: Dynamically binds to the crosshair hover timestamp across any of the 6 charts (and auto-reverts to `LIVE HH:MM` on mouse exit). Displays Call Buy vs Sell (₹ Cr), Put Buy vs Sell (₹ Cr), split ratio bars, Net Directional Flow ($[CE_{Buy} + PE_{Sell}] - [CE_{Sell} + PE_{Buy}]$ in ₹ Cr with Bullish %), and exchange SPAN writing margin deployed.
+  - **Right Card (Session Cumulative Context - Today)**: Aggregates full-day institutional options turnover in **₹ Crores**, total writing margin committed, Day Net Force, and overall sentiment badge.
+- **Futures Capital Dashboard (Below Options)**:
+  - **Left Card (Active / Hovered Candle Futures Flow)**: Displays aggressive Futures Buy (Ask) vs Sell (Bid) turnover in ₹ Cr & Lots, split ratio bar, candle Net Delta & OI Δ, 4-quadrant regime badge (`Long Buildup`, `Short Covering`, etc.), Candle Net Flow in ₹ Cr, and SPAN Margin deployed.
+  - **Right Card (Futures Session Cumulative Context - Today)**: Displays full-day aggressive Futures Buy vs Sell turnover in ₹ Cr & Lots, Day Net CVD & Day OI Δ, Day Net Flow (Bull % / Bear %), total SPAN Margin deployed, and session directional bias badge.
 
 ### 4. High-Performance Vectorized Architecture ($\le 50\text{ms}$ Latency)
 - Vectorized array processing completely eliminates slow Pandas row iterations.
